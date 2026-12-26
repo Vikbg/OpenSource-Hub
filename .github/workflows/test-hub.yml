@@ -1,0 +1,19 @@
+name: OpenSource-Hub tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Get repository source
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/open-source-hub"
+      - name: Run unit tests
+        working-directory: ${{ runner.temp }}/open-source-hub
+        run: node --test
