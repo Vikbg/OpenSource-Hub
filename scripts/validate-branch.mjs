@@ -24,7 +24,7 @@ function runAutoTests(projectDir) {
     if (!existsSync(join(projectDir, 'package-lock.json'))) {
       throw new Error('Automatic Node validation requires package-lock.json. Supply a test_command for another package manager.');
     }
-    run('npm', ['ci', '--ignore-scripts'], { cwd: projectDir });
+    run('npm', ['ci'], { cwd: projectDir });
     for (const script of available) run('npm', ['run', script, '--if-present'], { cwd: projectDir });
     return `Node.js: npm ci and scripts ${available.join(', ')} passed`;
   }
