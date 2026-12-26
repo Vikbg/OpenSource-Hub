@@ -1,0 +1,41 @@
+name: Prepare contribution
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_repo:
+        description: Public upstream repository, formatted as owner/repository
+        required: true
+        type: string
+      issue_number:
+        description: Related issue number (optional)
+        required: false
+        type: string
+      branch_name:
+        description: New branch name, for example contrib/issue-42-fix-parser
+        required: true
+        type: string
+      base_branch:
+        description: Upstream base branch (leave blank to use the default branch)
+        required: false
+        type: string
+
+jobs:
+  prepare:
+    name: Create fork and contribution branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Get trusted OpenSource-Hub scripts
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/open-source-hub"
+      - name: Create or reuse fork and branch
+        env:
+          OPEN_SOURCE_TOKEN: ${{ secrets.OPEN_SOURCE_TOKEN }}
+          UPSTREAM_REPO: ${{ inputs.upstream_repo }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
+          BASE_BRANCH: ${{ inputs.base_branch }}
+        run: node "$RUNNER_TEMP/open-source-hub/scripts/prepare-contribution.mjs"
