@@ -80,11 +80,35 @@ async function main() {
       throw new Error(`Branch ${branchName} already exists at a different commit. It was left unchanged.`);
     }
   } else {
-    await githubRequest(`/repos/${forkFullName}/git/refs`, {
-      token,
-      method: 'POST',
-      body: { ref: `refs/heads/${branchName}`, sha: baseSha }
-    });
+    let branchReady = false;
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      try {
+        await githubRequest(`/repos/${forkFullName}/git/refs`, {
+          token,
+          method: 'POST',
+          body: { ref: `refs/heads/${branchName}`, sha: baseSha }
+        });
+        branchReady = true;
+        break;
+      } catch (createError) {
+        if (!String(createError.message).includes('(422)')) throw createError;
+        try {
+          const racedRef = await githubRequest(refPath, { token });
+          if (racedRef.object?.sha === baseSha) {
+            branchReady = true;
+            break;
+          }
+          if (racedRef.object?.sha) {
+            throw new Error(`Branch ${branchName} was created at a different commit. It was left unchanged.`);
+          }
+        } catch (readError) {
+          if (!String(readError.message).includes('(404)')) throw readError;
+        }
+        if (attempt === 59) throw createError;
+        await sleep(5000);
+      }
+    }
+    if (!branchReady) throw new Error('The fork did not expose the upstream commit in time to create the branch.');
   }
 
   const issueUrl = issueNumber ? `https://github.com/${upstream.fullName}/issues/${issueNumber}` : '';
