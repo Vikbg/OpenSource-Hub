@@ -1,0 +1,81 @@
+name: Validate contribution and open pull request
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_repo:
+        description: Public upstream repository, formatted as owner/repository
+        required: true
+        type: string
+      branch_name:
+        description: Existing contribution branch in your fork
+        required: true
+        type: string
+      base_branch:
+        description: Upstream base branch (leave blank to use the default branch)
+        required: false
+        type: string
+      test_command:
+        description: Optional project-specific test command; leave blank for safe auto-detection
+        required: false
+        type: string
+      pr_title:
+        description: Pull request title
+        required: true
+        type: string
+      pr_body:
+        description: Pull request description (optional)
+        required: false
+        type: string
+      issue_number:
+        description: Related issue number (optional; does not auto-close it)
+        required: false
+        type: string
+      draft:
+        description: Open as a draft pull request
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  validate:
+    name: Validate untrusted project code without secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - name: Get trusted OpenSource-Hub scripts
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/open-source-hub"
+      - name: Clone the public fork and run checks
+        env:
+          UPSTREAM_REPO: ${{ inputs.upstream_repo }}
+          FORK_OWNER: ${{ github.repository_owner }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
+          BASE_BRANCH: ${{ inputs.base_branch }}
+          TEST_COMMAND: ${{ inputs.test_command }}
+        run: node "$RUNNER_TEMP/open-source-hub/scripts/validate-branch.mjs"
+
+  publish:
+    name: Open pull request after successful validation
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Get trusted OpenSource-Hub scripts
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/open-source-hub"
+      - name: Create draft or ready pull request
+        env:
+          OPEN_SOURCE_TOKEN: ${{ secrets.OPEN_SOURCE_TOKEN }}
+          UPSTREAM_REPO: ${{ inputs.upstream_repo }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
+          BASE_BRANCH: ${{ inputs.base_branch }}
+          PR_TITLE: ${{ inputs.pr_title }}
+          PR_BODY: ${{ inputs.pr_body }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          DRAFT: ${{ inputs.draft }}
+        run: node "$RUNNER_TEMP/open-source-hub/scripts/open-pr.mjs"
