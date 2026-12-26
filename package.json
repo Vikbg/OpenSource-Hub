@@ -1,0 +1,13 @@
+{
+  "name": "opensource-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A guarded workflow for preparing, validating, and publishing open-source contributions.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
